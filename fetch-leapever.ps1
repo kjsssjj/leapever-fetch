@@ -8,16 +8,17 @@ $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like
 $outDir = Join-Path $env:RUNNER_TEMP 'leapever'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-Write-Host "== step 1: resolve leapever download page"
-$r1 = Invoke-WebRequest -Uri 'https://api.leapever.com/signer/downloadLeapever' -UserAgent $ua -MaximumRedirection 5 -Headers @{Referer='https://leapever.com/'}
+Write-Host "== step 1: leapever lanzou share page (no api host)"
+$shareUrl = 'https://leapever.lanzouw.com/iSgks2twk6te'
+$r1 = Invoke-WebRequest -Uri $shareUrl -UserAgent $ua
 $html = $r1.Content
 $fid = [regex]::Match($html, "var\s+fid\s*=\s*(\d+)").Groups[1].Value
 $kd  = [regex]::Match($html, "var\s+kd\s*=\s*([0-9a-z]+)").Groups[1].Value
- if (-not $kd) { $kd = '1' }
-$pageUrl = $r1.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
-Write-Host "fid=$fid kd=$kd page=$pageUrl"
+if (-not $kd) { $kd = '1' }
+$pageUrl = $shareUrl
+Write-Host "fid=$fid kd=$kd"
 
-Write-Host "== step 2: ajaxm downprocess (server side)"
+Write-Host "== step 2: ajaxm downprocess"
 $r2 = Invoke-WebRequest -Uri "https://leapever.lanzouw.com/ajaxm.php?file=$fid" -Method Post -Body "action=downprocess&sign=&kd=$kd" `
   -UserAgent $ua -Headers @{Referer=$pageUrl} -ContentType 'application/x-www-form-urlencoded'
 Write-Host $r2.Content
