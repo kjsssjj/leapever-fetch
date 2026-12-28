@@ -26,7 +26,12 @@ $out = Join-Path $env:RUNNER_TEMP 'leapever.zip'
 Invoke-WebRequest -Uri $dl -UserAgent $ua -Headers @{Referer='https://leapever.lanzouw.com/'} -OutFile $out
 $fi = Get-Item $out
 Write-Host "downloaded $($fi.Length) bytes"
-$head = Get-Content $out -TotalCount 1 -Encoding Byte
-if ($head[0] -ne 0x50) { throw "not a zip (got $($head[0]))" }
+$b = [System.IO.File]::ReadAllBytes($out)
+Write-Host ("first bytes: " + ($b[0..3] -join ','))
+if ($b[0] -ne 0x50 -or $b[1] -ne 0x4B) {
+  $txt = [System.Text.Encoding]::UTF8.GetString($b, 0, [Math]::Min(400, $b.Length))
+  Write-Host $txt
+  throw "not a zip"
+}
 Expand-Archive -Path $out -DestinationPath (Join-Path $env:RUNNER_TEMP 'leapever') -Force
 Get-ChildItem -Recurse (Join-Path $env:RUNNER_TEMP 'leapever') | Select-Object FullName, Length | Format-Table -AutoSize
